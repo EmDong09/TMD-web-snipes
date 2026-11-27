@@ -1,6 +1,6 @@
 /*
  * TMD Web Snipes — clickable prototype built from the hi-fi Figma screens.
- * Hash routes:  #/signup  #/setup  #/  #/leaderboard  #/gallery  #/profile  #/u/:id
+ * Hash routes (plain names):  #signup  #setup  #home  #leaderboard  #gallery  #profile  #u-<id>
  * Pop-ups (upload, submitted, snipe viewer) are overlays on top of the current page.
  */
 (function () {
@@ -38,7 +38,7 @@
   }
 
   const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
-  const profileHref = (id) => (S.currentUser() && S.currentUser().id === id ? '#/profile' : `#/u/${encodeURIComponent(id)}`);
+  const profileHref = (id) => (S.currentUser() && S.currentUser().id === id ? '#profile' : `#u-${encodeURIComponent(id)}`);
 
   function avatar(m, size, extra = '') {
     const src = (m && m.avatar) || 'assets/avatars/default.svg';
@@ -91,14 +91,14 @@
       `<a class="nav-btn${active === key ? ' is-active' : ''}" href="${href}" aria-label="${label}"${active === key ? ' aria-current="page"' : ''}>${inner}</a>`;
     return `
       <header class="nav">
-        <a class="brand" href="#/" aria-label="TMD Web Snipes home">
+        <a class="brand" href="#home" aria-label="TMD Web Snipes home">
           <span class="brand__logo" aria-hidden="true"></span>
           <span class="brand__name">TMD Web Snipes</span>
         </a>
         <nav class="nav__icons" aria-label="Main">
-          ${item('#/leaderboard', 'leaderboard', 'Leaderboard', '<img src="assets/icons/leaderboard.svg" width="22" height="22" alt="">')}
-          ${item('#/gallery', 'gallery', 'Gallery', '<img src="assets/icons/gallery.svg" width="22" height="22" alt="">')}
-          ${item('#/profile', 'profile', 'Your profile', avatar(me, 48, 'nav-btn__avatar'))}
+          ${item('#leaderboard', 'leaderboard', 'Leaderboard', '<img src="assets/icons/leaderboard.svg" width="22" height="22" alt="">')}
+          ${item('#gallery', 'gallery', 'Gallery', '<img src="assets/icons/gallery.svg" width="22" height="22" alt="">')}
+          ${item('#profile', 'profile', 'Your profile', avatar(me, 48, 'nav-btn__avatar'))}
         </nav>
       </header>`;
   }
@@ -290,7 +290,7 @@
         ${todays.length
           ? `<div class="snipe-grid">${snipeGrid(todays, 'today', 'clock', 'lg')}</div>`
           : `<div class="empty"><p>No snipes yet today.</p><button class="btn btn--primary" type="button" data-upload>Be the first</button></div>`}
-        <a class="btn btn--secondary btn--wide" href="#/gallery">See past snipes in the Gallery</a>
+        <a class="btn btn--secondary btn--wide" href="#gallery">See past snipes in the Gallery</a>
       </section>`);
   }
 
@@ -417,7 +417,7 @@
 
   function viewOther(id) {
     const m = S.member(id);
-    if (!m) return page('', `<div class="empty"><h1 class="h1">Member not found</h1><a class="btn btn--secondary" href="#/leaderboard">Back to Leaderboard</a></div>`);
+    if (!m) return page('', `<div class="empty"><h1 class="h1">Member not found</h1><a class="btn btn--secondary" href="#leaderboard">Back to Leaderboard</a></div>`);
     const o = ui.other;
     if (o.id !== id) Object.assign(o, { id, sems: new Set(['F26']), modes: new Set(['snipes']), shown: 12, menu: false });
     const team = S.team(m.team);
@@ -571,19 +571,23 @@
   /* ================= rendering ================= */
 
   function route() {
-    const hash = location.hash.replace(/^#/, '') || '/';
-    const parts = hash.split('/').filter(Boolean);
-    return { name: parts[0] || 'home', arg: parts[1] ? decodeURIComponent(parts[1]) : null };
+    // Plain names (#gallery, #u-jaeeun) so links also work inside an embedded preview.
+    // Older #/path links are still understood.
+    const hash = location.hash.replace(/^#\/?/, '');
+    const legacy = hash.split('/');
+    if (legacy.length > 1) return { name: legacy[0], arg: decodeURIComponent(legacy[1]) };
+    if (hash.startsWith('u-')) return { name: 'u', arg: decodeURIComponent(hash.slice(2)) };
+    return { name: hash || 'home', arg: null };
   }
 
   function render() {
     const me = S.currentUser();
     const r = route();
     // Route guards: signed out → sign up; signed in without a profile → setup.
-    if (!me && r.name !== 'signup') return go('#/signup');
-    if (me && me.incomplete && r.name !== 'setup') return go('#/setup');
-    if (me && !me.incomplete && (r.name === 'signup' || r.name === 'setup')) return go('#/');
-    if (me && r.name === 'u' && r.arg === me.id) return go('#/profile');
+    if (!me && r.name !== 'signup') return go('#signup');
+    if (me && me.incomplete && r.name !== 'setup') return go('#setup');
+    if (me && !me.incomplete && (r.name === 'signup' || r.name === 'setup')) return go('#home');
+    if (me && r.name === 'u' && r.arg === me.id) return go('#profile');
 
     const views = {
       signup: viewAuth, setup: viewSetup, home: viewLanding, leaderboard: viewLeaderboard,
@@ -768,7 +772,7 @@
       const img = await readImage(f, 320);
       if (!S.updateMember(S.currentUser().id, { avatar: img })) setError($('#profile-error'), 'That photo is too large to save in this browser.');
     });
-    $('[data-logout]').addEventListener('click', () => { S.logOut(); ui.teamsOpen = null; go('#/signup'); });
+    $('[data-logout]').addEventListener('click', () => { S.logOut(); ui.teamsOpen = null; go('#signup'); });
   }
 
   /* ================= delegated clicks (cards, menus) ================= */
