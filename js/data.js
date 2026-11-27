@@ -59,12 +59,12 @@
   const hoursAgo = (n) => new Date(Date.now() - n * 3600e3).toISOString();
 
   const snipes = [
-    { id: 's-aayush-jason', by: 'aysule', target: 'jpan', img: S + 'aayush-jason.png', date: today(23, 28), caption: '' },
+    { id: 's-aayush-jason', by: 'aysule', target: 'jpan', img: S + 'aayush-jason.jpg', date: today(23, 28), caption: '' },
     {
-      id: 's-grace-kristen', by: 'gliu', target: 'ksu', img: S + 'grace-kristen.png', date: today(21, 49), caption: 'hey',
+      id: 's-grace-kristen', by: 'gliu', target: 'ksu', img: S + 'grace-kristen.jpg', date: today(21, 49), caption: 'hey',
       comments: [{ id: 'c-kristen-lol', by: 'ksu', text: 'lol', date: hoursAgo(2), likes: 3 }]
     },
-    { id: 's-pranjal-kristen', by: 'pshahi', target: 'ksu', img: S + 'pranjal-kristen.png', date: today(11, 18), caption: '' },
+    { id: 's-pranjal-kristen', by: 'pshahi', target: 'ksu', img: S + 'pranjal-kristen.jpg', date: today(11, 18), caption: '' },
     { id: 's-aayush-tom', by: 'aysule', target: 'thuang', img: S + 'aayush-tom.jpg', date: onDay(11, 3, 14, 5), caption: '' },
     { id: 's-ethan-sri', by: 'echey', target: 'smutalik', img: S + 'ethan-sri.jpg', date: onDay(11, 3, 12, 41), caption: '' },
     { id: 's-serena-alyssa', by: 'sflaxen', target: 'alocke', img: S + 'serena-alyssa.jpg', date: onDay(11, 3, 10, 12), caption: '' },
