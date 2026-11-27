@@ -521,7 +521,9 @@
             <button class="round-btn" type="button" data-close aria-label="Close"><img src="assets/icons/close-round.svg" width="20" height="20" alt=""></button>
           </div>
           ${v.index > 0 ? '<button class="round-btn round-btn--lg viewer__prev" type="button" data-step="-1" aria-label="Previous post"><img src="assets/icons/chevron-left.svg" width="22" height="22" alt=""></button>' : ''}
-          <img class="viewer__photo" src="${esc(s.img)}" alt="${esc(S.fullName(by))} sniped ${esc(S.fullName(target))}">
+          <div class="viewer__frame" data-close-stage>
+            <img class="viewer__photo" src="${esc(s.img)}" alt="${esc(S.fullName(by))} sniped ${esc(S.fullName(target))}">
+          </div>
           ${v.index < ids.length - 1 ? '<button class="round-btn round-btn--lg viewer__next" type="button" data-step="1" aria-label="Next post"><img src="assets/icons/chevron-right.svg" width="22" height="22" alt=""></button>' : ''}
         </div>
         <aside class="panel">

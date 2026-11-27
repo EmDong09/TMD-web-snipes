@@ -370,10 +370,13 @@ a.member-row:hover { background: #eef0f5; }
 
 /* ---------- snipe viewer ---------- */
 .viewer { position: fixed; inset: 0; z-index: 50; display: grid; grid-template-columns: minmax(0, 1fr) 500px; }
-.viewer__stage { position: relative; display: grid; place-items: center; padding: 72px 104px; background: rgba(10, 13, 20, .85); min-height: 0; }
+.viewer__stage { position: relative; background: rgba(10, 13, 20, .85); min-height: 0; }
+/* The frame has a fixed size inside the stage, with equal space above and below, so the photo always centers. */
+.viewer__frame { position: absolute; inset: 72px 104px; display: flex; align-items: center; justify-content: center; }
 .viewer__photo { max-width: min(580px, 100%); max-height: min(740px, 100%); width: auto; height: auto; object-fit: contain; border-radius: 8px; box-shadow: 0 12px 40px rgba(0, 0, 0, .4); }
 .viewer__tools { position: absolute; top: 32px; right: 32px; display: flex; gap: 12px; }
-.viewer__prev, .viewer__next { position: absolute; top: 50%; transform: translateY(-50%); }
+.viewer__prev, .viewer__next { position: absolute; top: 50%; transform: translateY(-50%); z-index: 1; }
+.viewer__tools { z-index: 1; }
 .viewer__prev { left: 32px; }
 .viewer__next { right: 32px; }
 .panel { display: flex; flex-direction: column; min-height: 0; background: var(--white); border-left: 2px solid var(--navy); }
@@ -424,13 +427,13 @@ a.member-row:hover { background: #eef0f5; }
 @media (max-width: 1100px) {
   .thumb-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .viewer { grid-template-columns: minmax(0, 1fr) 380px; }
-  .viewer__stage { padding: 72px 80px; }
+  .viewer__frame { inset: 72px 80px; }
 }
 @media (max-width: 900px) {
   .snipe-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; }
   .rank-cols { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .viewer { grid-template-columns: 1fr; grid-template-rows: minmax(0, 55%) minmax(0, 45%); }
-  .viewer__stage { padding: 64px 72px 24px; }
+  .viewer__frame { inset: 64px 72px; }
   .panel { border-left: 0; border-top: 2px solid var(--navy); }
   .panel__head { padding: 16px; gap: 8px; }
   .comments { padding: 4px 16px; }
@@ -462,7 +465,7 @@ a.member-row:hover { background: #eef0f5; }
   .filters { flex-direction: column; align-items: stretch; }
   .filters--left { flex-direction: row; flex-wrap: wrap; align-items: center; }
   .search { width: 100%; }
-  .viewer__stage { padding: 60px 16px 16px; }
+  .viewer__frame { inset: 60px 64px; }
   .viewer__prev { left: 8px; }
   .viewer__next { right: 8px; }
   .viewer__tools { top: 12px; right: 12px; }
