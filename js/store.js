@@ -129,7 +129,10 @@
     const id = e.split('@')[0];
     const existing = member(id);
     state.accounts.push({ email: e, password, memberId: id });
-    if (!existing) {
+    if (existing) {
+      // Claiming a seeded profile: confirm it on the setup screen, prefilled.
+      state.members[id] = Object.assign({}, existing, { email: e, uniqname: id, incomplete: true });
+    } else {
       state.members[id] = { id, first: '', last: '', team: '', avatar: null, year: '', snipes: 0, sniped: 0, email: e, uniqname: id, incomplete: true };
     }
     state.session = id;

@@ -75,8 +75,9 @@
     { id: 's-emma-sri', by: 'epeng', target: 'smutalik', img: S + 'emma-sri.jpg', date: onDay(10, 31, 19, 3), caption: '' }
   ];
 
-  // Demo login for the seeded profile (sign-up creates new accounts locally).
-  const accounts = [{ email: 'emdong@umich.edu', password: 'snipes', memberId: 'emdong' }];
+  // No accounts exist up front. Signing up with a seeded member's uniqname
+  // (e.g. emdong@umich.edu) claims that member's profile, snipes and photo.
+  const accounts = [];
 
   const semesters = [
     { id: 'F26', label: 'Fall 2026' },
