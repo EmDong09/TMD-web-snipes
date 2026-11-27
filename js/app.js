@@ -487,6 +487,22 @@
       </form>`;
   }
 
+  function modalLogout() {
+    const me = S.currentUser();
+    return `
+      <div class="backdrop" data-close></div>
+      <div class="modal modal--confirm" role="alertdialog" aria-modal="true" aria-labelledby="logout-title" aria-describedby="logout-desc">
+        <button class="close-btn" type="button" data-close aria-label="Close"><img src="assets/icons/close.svg" width="20" height="20" alt=""></button>
+        <img src="assets/img/logo.png" width="64" height="64" alt="">
+        <h2 class="done-title" id="logout-title">Are you sure?</h2>
+        <p class="confirm-msg" id="logout-desc">You’ll be logged out of ${esc(me.email || me.id + '@umich.edu')}. Your snipes and profile stay saved, and you can log back in with your email and password.</p>
+        <div class="confirm-actions">
+          <button class="btn btn--secondary" type="button" data-close>Cancel</button>
+          <button class="btn btn--primary" type="button" data-confirm-logout>Log out</button>
+        </div>
+      </div>`;
+  }
+
   function modalSubmitted() {
     const s = S.snipe(ui.modal.snipeId);
     const target = S.member(s.target);
@@ -618,7 +634,8 @@
     const fresh = ui.shownModal !== m.type + (m.snipeId || '');
     ui.shownModal = m.type + (m.snipeId || '');
     overlay.classList.toggle('is-entering', fresh);
-    overlay.innerHTML = m.type === 'upload' ? modalUpload() : m.type === 'submitted' ? modalSubmitted() : modalViewer();
+    const views = { upload: modalUpload, submitted: modalSubmitted, logout: modalLogout, viewer: modalViewer };
+    overlay.innerHTML = views[m.type]();
     bindOverlay();
   }
 
@@ -774,7 +791,7 @@
       const img = await readImage(f, 320);
       if (!S.updateMember(S.currentUser().id, { avatar: img })) setError($('#profile-error'), 'That photo is too large to save in this browser.');
     });
-    $('[data-logout]').addEventListener('click', () => { S.logOut(); ui.teamsOpen = null; go('#signup'); });
+    $('[data-logout]').addEventListener('click', () => openModal({ type: 'logout' }));
   }
 
   /* ================= delegated clicks (cards, menus) ================= */
@@ -853,6 +870,16 @@
     if (m.type === 'upload') bindUpload();
     if (m.type === 'submitted') $('.close-btn', overlay).focus();
     if (m.type === 'viewer') bindViewer();
+    if (m.type === 'logout') {
+      $('[data-confirm-logout]', overlay).addEventListener('click', () => {
+        ui.modal = null;
+        ui.teamsOpen = null;
+        S.logOut();
+        go('#signup');
+      });
+      // Cancel gets focus so an accidental Enter keeps you logged in.
+      $('.confirm-actions [data-close]', overlay).focus();
+    }
   }
 
   function bindUpload() {

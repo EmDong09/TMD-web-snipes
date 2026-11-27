@@ -338,6 +338,11 @@ a.member-row:hover { background: #eef0f5; }
 }
 .done-msg { display: flex; flex-direction: column; gap: 6px; font-size: 18px; }
 .done-msg strong { font-weight: 600; }
+.modal--confirm { padding: 48px clamp(20px, 6vw, 48px) 40px; text-align: center; }
+.confirm-msg { font-size: 18px; color: var(--ink); max-width: 38ch; }
+.confirm-actions { display: flex; gap: 12px; width: 100%; justify-content: center; padding-top: 8px; }
+.confirm-actions .btn { flex: 1; max-width: 200px; }
+@media (max-width: 420px) { .confirm-actions { flex-direction: column-reverse; align-items: stretch; } .confirm-actions .btn { flex: none; max-width: none; } }
 
 /* name autocomplete */
 .combo { position: relative; }
