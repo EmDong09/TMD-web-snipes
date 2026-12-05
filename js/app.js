@@ -70,7 +70,9 @@
   const isImageFile = (f) => f && /^image\/(jpeg|png)$/.test(f.type);
 
   const icons = {
-    heart: (filled, size = 18) => `<svg width="${size}" height="${size}" viewBox="0 0 18 18" aria-hidden="true"><path d="M14.25 10.5C15.3675 9.405 16.5 8.0925 16.5 6.375C16.5 5.28098 16.0654 4.23177 15.2918 3.45818C14.5182 2.6846 13.469 2.25 12.375 2.25C11.055 2.25 10.125 2.625 9 3.75C7.875 2.625 6.945 2.25 5.625 2.25C4.53098 2.25 3.48177 2.6846 2.70818 3.45818C1.9346 4.23177 1.5 5.28098 1.5 6.375C1.5 8.1 2.625 9.4125 3.75 10.5L9 15.75L14.25 10.5Z" fill="${filled ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`
+    heart: (filled, size = 18) => `<svg width="${size}" height="${size}" viewBox="0 0 18 18" aria-hidden="true"><path d="M14.25 10.5C15.3675 9.405 16.5 8.0925 16.5 6.375C16.5 5.28098 16.0654 4.23177 15.2918 3.45818C14.5182 2.6846 13.469 2.25 12.375 2.25C11.055 2.25 10.125 2.625 9 3.75C7.875 2.625 6.945 2.25 5.625 2.25C4.53098 2.25 3.48177 2.6846 2.70818 3.45818C1.9346 4.23177 1.5 5.28098 1.5 6.375C1.5 8.1 2.625 9.4125 3.75 10.5L9 15.75L14.25 10.5Z" fill="${filled ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+    // Same stroke style as the other card icons (18px, 1.5 stroke).
+    trash: `<svg width="18" height="18" viewBox="0 0 18 18" fill="none" aria-hidden="true"><path d="M2.25 4.5H15.75M6.75 4.5V3C6.75 2.586 7.086 2.25 7.5 2.25H10.5C10.914 2.25 11.25 2.586 11.25 3V4.5M4.125 4.5L4.875 15C4.906 15.427 5.262 15.75 5.69 15.75H12.31C12.738 15.75 13.094 15.427 13.125 15L13.875 4.5M7.5 8.25V12.375M10.5 8.25V12.375" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`
   };
 
   /* ================= UI state that outlives a render ================= */
@@ -135,7 +137,8 @@
   }
 
   // label: 'clock' for today's feed, 'date' elsewhere. size: 'lg' (373) or 'sm' (282).
-  function snipeCard(s, context, label, size = 'lg') {
+  // opts.deletable: show a delete button (only used for "My snipes" on your own profile).
+  function snipeCard(s, context, label, size = 'lg', opts = {}) {
     const by = S.member(s.by);
     const target = S.member(s.target);
     const liked = S.isLiked(s.id);
@@ -154,6 +157,7 @@
             <button type="button" class="icon-btn like${liked ? ' is-liked' : ''}" data-like="${esc(s.id)}" aria-pressed="${liked}" aria-label="${liked ? 'Unlike' : 'Like'}">${icons.heart(liked)}</button>
             <button type="button" class="icon-btn" data-open="${esc(s.id)}" data-context="${context}" data-focus="comment" aria-label="Comments"><img src="assets/icons/comment.svg" width="18" height="18" alt=""></button>
             <a class="icon-btn" href="${esc(s.img)}" download="${esc(downloadName(s))}" aria-label="Download photo"><img src="assets/icons/download.svg" width="18" height="18" alt=""></a>
+            ${opts.deletable && S.canDelete(s, S.currentUser().id) ? `<button type="button" class="icon-btn icon-btn--delete" data-delete="${esc(s.id)}" aria-label="Delete snipe">${icons.trash}</button>` : ''}
           </span>
         </div>
       </article>`;
@@ -165,9 +169,9 @@
     return `snipe-${slug(S.member(s.by))}-${slug(S.member(s.target))}.${ext}`;
   }
 
-  function snipeGrid(list, context, label, size) {
+  function snipeGrid(list, context, label, size, opts) {
     ui.contexts[context] = list.map((s) => s.id);
-    return list.map((s) => snipeCard(s, context, label, size)).join('');
+    return list.map((s) => snipeCard(s, context, label, size, opts)).join('');
   }
 
   function semesterMenu(selected, open, scope) {
@@ -415,7 +419,7 @@
         </div>
         <h3 class="h3">My snipes</h3>
         ${mine.length
-          ? `<div class="thumb-grid">${snipeGrid(mine, 'mine', 'date', 'sm')}</div>`
+          ? `<div class="thumb-grid">${snipeGrid(mine, 'mine', 'date', 'sm', { deletable: true })}</div>`
           : `<div class="thumb-grid"><div class="placeholder-tile"><p>Snipes you upload here will show up in this grid.</p><button class="btn btn--primary" type="button" data-upload>Upload Snipe</button></div></div>`}
       </section>`);
   }
@@ -629,7 +633,6 @@
               </div>
             </div>
             ${s.caption ? `<p class="panel__caption">${esc(s.caption)}</p>` : ''}
-            ${S.canDelete(s, S.currentUser().id) ? `<button class="delete-link" type="button" data-delete="${esc(s.id)}">Delete snipe</button>` : ''}
           </header>
           <ol class="comments" id="comments">${commentItems(list)}</ol>
           <form class="composer" id="composer">
@@ -878,6 +881,9 @@
     const like = t.closest('[data-like]');
     if (like) { S.toggleLike(like.dataset.like); return; }
 
+    const del = t.closest('[data-delete]');
+    if (del && !overlay.contains(del)) { openModal({ type: 'delete', snipeId: del.dataset.delete }); return; }
+
     const open = t.closest('[data-open]');
     if (open && !overlay.contains(open)) {
       const list = ui.contexts[open.dataset.context] || [open.dataset.open];
@@ -1060,12 +1066,6 @@
     const v = ui.modal;
     $$('[data-step]', overlay).forEach((b) => b.addEventListener('click', () => step(+b.dataset.step)));
     $('[data-close-stage]', overlay).addEventListener('click', (e) => { if (e.target.hasAttribute('data-close-stage')) closeModal(); });
-    const del = $('[data-delete]', overlay);
-    if (del) del.addEventListener('click', () => {
-      v.focusComment = false;
-      ui.modal = { type: 'delete', snipeId: del.dataset.delete, back: v };
-      renderOverlay();
-    });
     $('#comments').addEventListener('click', (e) => {
       const b = e.target.closest('[data-clike]');
       if (b) S.toggleCommentLike(b.dataset.clike);
