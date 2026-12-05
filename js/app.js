@@ -42,7 +42,7 @@
 
   function avatar(m, size, extra = '') {
     const src = (m && m.avatar) || 'assets/avatars/default.svg';
-    return `<img class="avatar ${extra}" src="${esc(src)}" width="${size}" height="${size}" alt="">`;
+    return `<img class="avatar ${extra}" src="${esc(src)}" width="${size}" height="${size}" alt=""${m ? ` data-member="${esc(m.id)}"` : ''}>`;
   }
 
   // Reads an image file and returns a downscaled JPEG data URL (keeps localStorage small).
@@ -300,11 +300,11 @@
   }
 
   function viewLeaderboard() {
-    const me = S.currentUser();
     const standings = S.teamStandings();
     const max = Math.max(1, ...standings.map((t) => t.points));
     const shades = ['#081129', '#182443', '#374567', '#65718d', '#c8cedc', '#d8d8d8'];
-    if (ui.teamsOpen === null) ui.teamsOpen = new Set(me.team ? [me.team] : []);
+    // Every team starts closed when you arrive; open ones stay open while you're on the page.
+    if (ui.teamsOpen === null) ui.teamsOpen = new Set();
     const bars = standings.map((t, i) => {
       const open = ui.teamsOpen.has(t.team.id);
       const shade = shades[Math.min(i, shades.length - 1)];
@@ -355,7 +355,7 @@
     }
     return `
       <div class="snipe-grid">${snipeGrid(shown, 'gallery', 'date', 'lg')}</div>
-      ${list.length > shown.length ? `<button class="btn btn--secondary btn--load" type="button" data-more="gallery">Load more</button>` : ''}`;
+      <button class="btn btn--secondary btn--load" type="button" data-more="gallery" ${list.length > shown.length ? '' : 'hidden'}>Load more</button>`;
   }
 
   function viewGallery() {
@@ -426,12 +426,7 @@
     const o = ui.other;
     if (o.id !== id) Object.assign(o, { id, sems: new Set(['F26']), modes: new Set(['snipes']), shown: 12, menu: false });
     const team = S.team(m.team);
-    const list = S.allSnipes().filter((s) =>
-      (!o.sems.size || o.sems.has(S.semesterOf(s.date))) &&
-      ((o.modes.has('snipes') && s.by === id) || (o.modes.has('sniped') && s.target === id)));
-    const shown = list.slice(0, o.shown);
     const chip = (key, label) => `<button type="button" class="chip${o.modes.has(key) ? ' is-on' : ''}" data-mode="${key}" aria-pressed="${o.modes.has(key)}">${label}</button>`;
-    const what = [o.modes.has('snipes') && 'snipes', o.modes.has('sniped') && 'snipes of them'].filter(Boolean).join(' or ');
     return page('', `
       <section class="profile-head profile-head--other">
         <div class="identity">
@@ -451,13 +446,50 @@
         ${chip('snipes', 'Snipes')}
         ${chip('sniped', 'Sniped')}
       </div>
-      ${list.length
-        ? `<div class="thumb-grid">${snipeGrid(shown, 'other', 'date', 'sm')}</div>
-           ${list.length > shown.length ? '<button class="btn btn--secondary btn--load" type="button" data-more="other">Load more</button>' : ''}`
-        : `<div class="empty"><p>No ${what} for the selected semesters yet.</p></div>`}`);
+      <div class="results results--tight" id="other-results">${otherResults()}</div>`);
+  }
+
+  function otherSnipes() {
+    const o = ui.other;
+    return S.allSnipes().filter((s) =>
+      (!o.sems.size || o.sems.has(S.semesterOf(s.date))) &&
+      ((o.modes.has('snipes') && s.by === o.id) || (o.modes.has('sniped') && s.target === o.id)));
+  }
+
+  // Only the photo grid redraws when filters change, so the header and menus stay put.
+  function otherResults() {
+    const o = ui.other;
+    const list = otherSnipes();
+    if (!list.length) {
+      ui.contexts.other = [];
+      const what = [o.modes.has('snipes') && 'snipes', o.modes.has('sniped') && 'snipes of them'].filter(Boolean).join(' or ');
+      return `<div class="empty"><p>No ${what} for the selected semesters yet.</p></div>`;
+    }
+    const shown = list.slice(0, o.shown);
+    return `<div class="thumb-grid">${snipeGrid(shown, 'other', 'date', 'sm')}</div>
+      <button class="btn btn--secondary btn--load" type="button" data-more="other" ${list.length > shown.length ? '' : 'hidden'}>Load more</button>`;
+  }
+
+  // "Load more" adds the next cards under the ones already showing instead of redrawing them.
+  function loadMore(key, step, gridSel, size) {
+    const list = key === 'gallery' ? gallerySnipes() : otherSnipes();
+    const from = ui[key].shown;
+    ui[key].shown += step;
+    const next = list.slice(from, ui[key].shown);
+    $(gridSel).insertAdjacentHTML('beforeend', next.map((s) => snipeCard(s, key, 'date', size)).join(''));
+    ui.contexts[key] = list.slice(0, ui[key].shown).map((s) => s.id);
+    $(`[data-more="${key}"]`).hidden = ui[key].shown >= list.length;
   }
 
   /* ================= overlays ================= */
+
+  function dropzoneContent(img) {
+    return img
+      ? `<img class="dropzone__preview" src="${img}" alt="Selected photo"><span class="dropzone__replace">Replace photo</span>`
+      : `<span class="dropzone__add" aria-hidden="true"><img src="assets/icons/plus-dark.svg" width="22" height="22" alt=""></span>
+         <span class="dropzone__text">Drag an image here or click to browse</span>
+         <span class="dropzone__hint">JPG or PNG</span>`;
+  }
 
   function modalUpload() {
     const u = ui.modal;
@@ -476,11 +508,7 @@
           <span class="label" id="upload-label">Upload</span>
           <label class="dropzone${u.img ? ' has-image' : ''}" id="dropzone" aria-labelledby="upload-label">
             <input type="file" accept="image/jpeg,image/png" class="sr-only" id="snipe-file">
-            ${u.img
-              ? `<img class="dropzone__preview" src="${u.img}" alt="Selected photo"><span class="dropzone__replace">Replace photo</span>`
-              : `<span class="dropzone__add" aria-hidden="true"><img src="assets/icons/plus-dark.svg" width="22" height="22" alt=""></span>
-                 <span class="dropzone__text">Drag an image here or click to browse</span>
-                 <span class="dropzone__hint">JPG or PNG</span>`}
+            <span class="dropzone__content">${dropzoneContent(u.img)}</span>
           </label>
         </div>
         <div class="field">
@@ -526,6 +554,29 @@
       </div>`;
   }
 
+  const commentMeta = (c) => {
+    const likes = (c.likes || 0) + (S.isCommentLiked(c.id) ? 1 : 0);
+    return `${ago(c.date)} · ${plural(likes, 'like', 'likes')}`;
+  };
+
+  function commentItems(list) {
+    if (!list.length) return '<li class="comments__empty">No comments yet. Say something!</li>';
+    return list.map((c) => {
+      const who = S.member(c.by);
+      const liked = S.isCommentLiked(c.id);
+      return `
+        <li class="comment" data-comment="${esc(c.id)}">
+          <a href="${profileHref(who.id)}" data-nav aria-label="${esc(S.fullName(who))}’s profile">${avatar(who, 36)}</a>
+          <div class="comment__body">
+            <a class="comment__name" href="${profileHref(who.id)}" data-nav>${esc(S.fullName(who))}</a>
+            <p class="comment__text">${esc(c.text)}</p>
+            <p class="comment__meta">${commentMeta(c)}</p>
+          </div>
+          <button type="button" class="icon-btn comment__like${liked ? ' is-liked' : ''}" data-clike="${esc(c.id)}" aria-pressed="${liked}" aria-label="${liked ? 'Unlike comment' : 'Like comment'}">${icons.heart(liked, 20)}</button>
+        </li>`;
+    }).join('');
+  }
+
   function modalViewer() {
     const v = ui.modal;
     const ids = v.list;
@@ -562,23 +613,7 @@
             </div>
             ${s.caption ? `<p class="panel__caption">${esc(s.caption)}</p>` : ''}
           </header>
-          <ol class="comments" id="comments">
-            ${list.length ? list.map((c) => {
-              const who = S.member(c.by);
-              const liked = S.isCommentLiked(c.id);
-              const likes = (c.likes || 0) + (liked ? 1 : 0);
-              return `
-                <li class="comment">
-                  <a href="${profileHref(who.id)}" data-nav aria-label="${esc(S.fullName(who))}’s profile">${avatar(who, 36)}</a>
-                  <div class="comment__body">
-                    <a class="comment__name" href="${profileHref(who.id)}" data-nav>${esc(S.fullName(who))}</a>
-                    <p class="comment__text">${esc(c.text)}</p>
-                    <p class="comment__meta">${ago(c.date)} · ${plural(likes, 'like', 'likes')}</p>
-                  </div>
-                  <button type="button" class="icon-btn comment__like${liked ? ' is-liked' : ''}" data-clike="${esc(c.id)}" aria-pressed="${liked}" aria-label="${liked ? 'Unlike comment' : 'Like comment'}">${icons.heart(liked, 20)}</button>
-                </li>`;
-            }).join('') : '<li class="comments__empty">No comments yet. Say something!</li>'}
-          </ol>
+          <ol class="comments" id="comments">${commentItems(list)}</ol>
           <form class="composer" id="composer">
             <label class="sr-only" for="comment-input">Add a comment</label>
             <input class="composer__field" id="comment-input" placeholder="Add a comment…" autocomplete="off" maxlength="300">
@@ -619,9 +654,13 @@
     const view = views[r.name] || viewLanding;
     const titles = { signup: 'Sign up', setup: 'Profile setup', leaderboard: 'Leaderboard', gallery: 'Gallery', profile: 'Your profile' };
     document.title = `${titles[r.name] || (r.name === 'u' ? S.fullName(S.member(r.arg)) : 'Home')} · TMD Web Snipes`;
+    // Entrance effects play when you arrive on a page, not when it redraws for an update.
+    const key = r.name + ':' + (r.arg || '');
+    const arriving = key !== ui.lastRoute;
+    ui.lastRoute = key;
     app.innerHTML = view();
     document.body.classList.toggle('is-auth', r.name === 'signup' || r.name === 'setup');
-    bindPage(r.name);
+    bindPage(r.name, arriving);
     renderOverlay();
   }
 
@@ -671,7 +710,7 @@
   const UMICH = /^[a-z0-9._-]+@umich\.edu$/i;
   const YEAR = /^[FWS]\d{2}$/i;
 
-  function bindPage(name) {
+  function bindPage(name, arriving) {
     if (name === 'signup') {
       const form = $('#auth-form');
       let action = 'signup';
@@ -725,10 +764,12 @@
         b.setAttribute('aria-expanded', open);
         $('.team__roster', box).hidden = !open;
       }));
-      // Bars grow in from zero on arrival.
-      const teams = $$('.team');
-      teams.forEach((t) => t.classList.add('is-growing'));
-      requestAnimationFrame(() => requestAnimationFrame(() => teams.forEach((t) => t.classList.remove('is-growing'))));
+      // Bars grow in on arrival only.
+      if (arriving) {
+        const teams = $$('.team');
+        teams.forEach((t) => t.classList.add('is-growing'));
+        requestAnimationFrame(() => requestAnimationFrame(() => teams.forEach((t) => t.classList.remove('is-growing'))));
+      }
     }
 
     if (name === 'gallery') {
@@ -748,7 +789,12 @@
         const k = b.dataset.mode;
         if (modes.has(k) && modes.size > 1) modes.delete(k); else modes.add(k);
         ui.other.shown = 12;
-        render();
+        $$('[data-mode]').forEach((c) => {
+          const on = modes.has(c.dataset.mode);
+          c.classList.toggle('is-on', on);
+          c.setAttribute('aria-pressed', on);
+        });
+        $('#other-results').innerHTML = otherResults();
       }));
     }
   }
@@ -817,8 +863,8 @@
 
     const more = t.closest('[data-more]');
     if (more) {
-      if (more.dataset.more === 'gallery') { ui.gallery.shown += 9; $('#gallery-results').innerHTML = galleryResults(); }
-      else { ui.other.shown += 12; render(); }
+      if (more.dataset.more === 'gallery') loadMore('gallery', 9, '#gallery-results .snipe-grid', 'lg');
+      else loadMore('other', 12, '#other-results .thumb-grid', 'sm');
       return;
     }
 
@@ -847,24 +893,24 @@
     if (!box) return;
     const scope = ui[box.dataset.sem];
     if (box.checked) scope.sems.add(box.value); else scope.sems.delete(box.value);
-    if (box.dataset.sem === 'gallery') {
-      const btn = $('.dropdown__btn', box.closest('.dropdown'));
-      let count = $('.dropdown__count', btn);
-      if (scope.sems.size) {
-        if (!count) {
-          count = document.createElement('span');
-          count.className = 'dropdown__count';
-          btn.insertBefore(count, $('.dropdown__arrow', btn));
-        }
-        count.textContent = `(${scope.sems.size})`;
-      } else if (count) {
-        count.replaceWith();
+    const btn = $('.dropdown__btn', box.closest('.dropdown'));
+    let count = $('.dropdown__count', btn);
+    if (scope.sems.size) {
+      if (!count) {
+        count = document.createElement('span');
+        count.className = 'dropdown__count';
+        btn.insertBefore(count, $('.dropdown__arrow', btn));
       }
+      count.textContent = `(${scope.sems.size})`;
+    } else if (count) {
+      count.replaceWith();
+    }
+    if (box.dataset.sem === 'gallery') {
       scope.shown = 9;
       $('#gallery-results').innerHTML = galleryResults();
     } else {
       scope.shown = 12;
-      render();
+      $('#other-results').innerHTML = otherResults();
     }
   });
 
@@ -948,10 +994,13 @@
     const takeFile = async (f) => {
       if (!f) return;
       if (!isImageFile(f)) { u.error = 'That file isn’t a JPG or PNG.'; setError(err, u.error); return; }
-      u.caption = $('#snipe-caption').value;
       u.img = await readImage(f, 1200);
       u.error = '';
-      renderOverlay();
+      // Swap in the preview without redrawing the pop-up, so typed text and focus stay put.
+      $('.dropzone__content', zone).innerHTML = dropzoneContent(u.img);
+      zone.classList.add('has-image');
+      zone.classList.remove('is-invalid');
+      setError(err, '');
     };
     fileInput.addEventListener('change', () => takeFile(fileInput.files[0]));
     ['dragenter', 'dragover'].forEach((ev) => zone.addEventListener(ev, (e) => { e.preventDefault(); zone.classList.add('is-drag'); }));
@@ -980,7 +1029,10 @@
     const v = ui.modal;
     $$('[data-step]', overlay).forEach((b) => b.addEventListener('click', () => step(+b.dataset.step)));
     $('[data-close-stage]', overlay).addEventListener('click', (e) => { if (e.target.hasAttribute('data-close-stage')) closeModal(); });
-    $$('[data-clike]', overlay).forEach((b) => b.addEventListener('click', () => S.toggleCommentLike(b.dataset.clike)));
+    $('#comments').addEventListener('click', (e) => {
+      const b = e.target.closest('[data-clike]');
+      if (b) S.toggleCommentLike(b.dataset.clike);
+    });
 
     const form = $('#composer');
     const input = $('#comment-input');
@@ -988,7 +1040,7 @@
       e.preventDefault();
       const text = input.value.trim();
       if (!text) return;
-      v.focusComment = true;
+      input.value = '';
       S.addComment(v.list[v.index], S.currentUser().id, text);
     });
     const toggle = $('[data-emoji-toggle]', overlay);
@@ -1028,13 +1080,71 @@
 
   /* ================= boot ================= */
 
-  S.subscribe(() => {
-    // Keep the upload pop-up's in-progress fields; re-render everything else.
+  // Small changes patch only what they touch, so photos, hover states, scroll
+  // position and focus don't jump. Bigger changes redraw the page.
+  function patchLike(id) {
+    const liked = S.isLiked(id);
+    $$(`[data-like="${CSS.escape(id)}"]`).forEach((b) => {
+      b.classList.toggle('is-liked', liked);
+      b.setAttribute('aria-pressed', liked);
+      b.setAttribute('aria-label', liked ? 'Unlike' : 'Like');
+      b.innerHTML = icons.heart(liked);
+      if (liked) { b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop'); }
+    });
+  }
+
+  function patchCommentLike(id) {
+    const v = ui.modal;
+    if (!v || v.type !== 'viewer') return;
+    const c = S.comments(S.snipe(v.list[v.index])).find((x) => x.id === id);
+    const row = $(`[data-comment="${CSS.escape(id)}"]`, overlay);
+    if (!c || !row) return;
+    const liked = S.isCommentLiked(id);
+    const b = $('[data-clike]', row);
+    b.classList.toggle('is-liked', liked);
+    b.setAttribute('aria-pressed', liked);
+    b.setAttribute('aria-label', liked ? 'Unlike comment' : 'Like comment');
+    b.innerHTML = icons.heart(liked, 20);
+    if (liked) { b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop'); }
+    $('.comment__meta', row).textContent = commentMeta(c);
+  }
+
+  function patchComments(snipeId) {
+    const v = ui.modal;
+    if (!v || v.type !== 'viewer' || v.list[v.index] !== snipeId) return;
+    const box = $('#comments');
+    box.innerHTML = commentItems(S.comments(S.snipe(snipeId)));
+    box.scrollTo({ top: box.scrollHeight, behavior: 'smooth' });
+    $('#comment-input').focus();
+  }
+
+  function patchAvatar(id) {
+    const m = S.member(id);
+    $$(`img[data-member="${CSS.escape(id)}"]`).forEach((img) => { img.src = m.avatar || 'assets/avatars/default.svg'; });
+  }
+
+  S.subscribe((kind, detail) => {
+    if (kind === 'like') return patchLike(detail);
+    if (kind === 'comment-like') return patchCommentLike(detail);
+    if (kind === 'comment') return patchComments(detail);
+    if (kind === 'avatar') return patchAvatar(detail);
+    // Keep the upload pop-up's in-progress fields; redraw everything else.
     if (ui.modal && ui.modal.type === 'upload') return;
+    const y = window.scrollY;
     const scroll = $('#comments') && $('#comments').scrollTop;
     render();
-    if (scroll != null && $('#comments') && !ui.modal?.focusComment) $('#comments').scrollTop = scroll;
+    window.scrollTo(0, y);
+    if (scroll != null && $('#comments')) $('#comments').scrollTop = scroll;
   });
-  window.addEventListener('hashchange', () => { ui.modal = null; render(); window.scrollTo(0, 0); });
+
+  window.addEventListener('hashchange', () => {
+    // Every page opens fresh: pop-ups and dropdown menus closed, scrolled to the top.
+    ui.modal = null;
+    ui.teamsOpen = null;
+    ui.gallery.menu = false;
+    ui.other.menu = false;
+    render();
+    window.scrollTo(0, 0);
+  });
   render();
 })();

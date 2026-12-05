@@ -47,9 +47,11 @@
     }
   }
 
-  function commit() {
+  // `kind` tells the page what changed, so small updates (a like, a comment)
+  // can patch the screen in place instead of redrawing everything.
+  function commit(kind = 'change', detail = null) {
     const ok = save();
-    listeners.forEach((fn) => fn());
+    listeners.forEach((fn) => fn(kind, detail));
     return ok;
   }
 
@@ -57,7 +59,7 @@
   window.addEventListener('storage', (e) => {
     if (e.key !== KEY) return;
     state = load();
-    listeners.forEach((fn) => fn());
+    listeners.forEach((fn) => fn('external', null));
   });
 
   /* ---------- members ---------- */
@@ -175,7 +177,8 @@
   function updateMember(id, changes) {
     const base = member(id);
     state.members[id] = Object.assign({}, base, changes);
-    return commit();
+    const onlyAvatar = Object.keys(changes).length === 1 && 'avatar' in changes;
+    return commit(onlyAvatar ? 'avatar' : 'change', id);
   }
 
   /* ---------- actions ---------- */
@@ -193,20 +196,20 @@
   function toggleLike(id) {
     if (state.likes[id]) delete state.likes[id];
     else state.likes[id] = true;
-    commit();
+    commit('like', id);
   }
 
   function toggleCommentLike(id) {
     if (state.commentLikes[id]) delete state.commentLikes[id];
     else state.commentLikes[id] = true;
-    commit();
+    commit('comment-like', id);
   }
 
   function addComment(snipeId, by, text) {
     (state.comments[snipeId] = state.comments[snipeId] || []).push({
       id: 'c-' + Date.now(), by, text, date: new Date().toISOString(), likes: 0
     });
-    commit();
+    commit('comment', snipeId);
   }
 
   window.Store = {
