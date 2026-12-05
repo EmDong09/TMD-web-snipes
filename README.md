@@ -16,8 +16,8 @@ python3 -m http.server 8000
 Then open http://localhost:8000. You can also double-click `index.html`, but the photo downloads work best from a server.
 
 **Getting in:** sign up with any `@umich.edu` email and a password of 6+ characters. If the uniqname matches someone
-already in the designs (for example `emdong@umich.edu`), you take over that person's profile, snipes and photo. You
-confirm their details on the setup screen first.
+already in the designs (for example `emdong@umich.edu`), you take over that person's snipes and photo. The setup
+screen starts blank apart from your email and uniqname.
 
 To reset everything, clear this site's data in your browser, or run `localStorage.clear()` in the console.
 
