@@ -26,21 +26,16 @@
     }
   }
 
+  // Every visit starts signed out. Who is signed in lives only in memory for the
+  // current visit, so opening or reloading the site always shows the sign-in page.
+  // Accounts, profiles, uploads, likes and comments are still saved between visits.
   let state = load();
+  state.session = null;
   const listeners = new Set();
-
-  // Raising this number signs everyone out once on their next visit (e.g. before a demo).
-  // Accounts, profiles, uploads, likes and comments are kept, so people log back in normally.
-  const SESSION_EPOCH = 2;
-  if (state.sessionEpoch !== SESSION_EPOCH) {
-    state.session = null;
-    state.sessionEpoch = SESSION_EPOCH;
-    save();
-  }
 
   function save() {
     try {
-      localStorage.setItem(KEY, JSON.stringify(state));
+      localStorage.setItem(KEY, JSON.stringify(Object.assign({}, state, { session: null })));
       return true;
     } catch (e) {
       return false;
@@ -58,7 +53,9 @@
   // Another tab changed the data: pick it up so the Leaderboard stays live.
   window.addEventListener('storage', (e) => {
     if (e.key !== KEY) return;
+    const session = state.session;
     state = load();
+    state.session = session; // another tab's changes never sign this one in or out
     listeners.forEach((fn) => fn('external', null));
   });
 
