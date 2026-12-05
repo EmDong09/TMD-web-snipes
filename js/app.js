@@ -536,6 +536,23 @@
       </div>`;
   }
 
+  function modalDelete() {
+    const s = S.snipe(ui.modal.snipeId);
+    const target = s && S.member(s.target);
+    return `
+      <div class="backdrop" data-close></div>
+      <div class="modal modal--confirm" role="alertdialog" aria-modal="true" aria-labelledby="delete-title" aria-describedby="delete-desc">
+        <button class="close-btn" type="button" data-close aria-label="Close"><img src="assets/icons/close.svg" width="20" height="20" alt=""></button>
+        <img src="assets/img/logo.png" width="64" height="64" alt="">
+        <h2 class="done-title" id="delete-title">Delete this snipe?</h2>
+        <p class="confirm-msg" id="delete-desc">Your snipe of ${esc(S.fullName(target))} will be removed from Today, the Gallery and profiles, along with its comments. Your snipe count goes down by 1.</p>
+        <div class="confirm-actions">
+          <button class="btn btn--secondary" type="button" data-close>Cancel</button>
+          <button class="btn btn--primary btn--danger" type="button" data-confirm-delete>Delete</button>
+        </div>
+      </div>`;
+  }
+
   function modalSubmitted() {
     const s = S.snipe(ui.modal.snipeId);
     const target = S.member(s.target);
@@ -612,6 +629,7 @@
               </div>
             </div>
             ${s.caption ? `<p class="panel__caption">${esc(s.caption)}</p>` : ''}
+            ${S.canDelete(s, S.currentUser().id) ? `<button class="delete-link" type="button" data-delete="${esc(s.id)}">Delete snipe</button>` : ''}
           </header>
           <ol class="comments" id="comments">${commentItems(list)}</ol>
           <form class="composer" id="composer">
@@ -678,7 +696,7 @@
     const fresh = ui.shownModal !== m.type + (m.snipeId || '');
     ui.shownModal = m.type + (m.snipeId || '');
     overlay.classList.toggle('is-entering', fresh);
-    const views = { upload: modalUpload, submitted: modalSubmitted, logout: modalLogout, viewer: modalViewer };
+    const views = { upload: modalUpload, submitted: modalSubmitted, logout: modalLogout, viewer: modalViewer, 'delete': modalDelete };
     overlay.innerHTML = views[m.type]();
     bindOverlay();
   }
@@ -690,6 +708,12 @@
   }
 
   function closeModal() {
+    // Cancelling a delete goes back to the snipe it came from.
+    if (ui.modal && ui.modal.back) {
+      ui.modal = ui.modal.back;
+      renderOverlay();
+      return;
+    }
     ui.modal = null;
     renderOverlay();
     if (ui.lastFocus && document.contains(ui.lastFocus)) ui.lastFocus.focus();
@@ -932,6 +956,13 @@
       // Cancel gets focus so an accidental Enter keeps you logged in.
       $('.confirm-actions [data-close]', overlay).focus();
     }
+    if (m.type === 'delete') {
+      $('[data-confirm-delete]', overlay).addEventListener('click', () => {
+        ui.modal = null;
+        S.deleteSnipe(m.snipeId);
+      });
+      $('.confirm-actions [data-close]', overlay).focus();
+    }
   }
 
   function bindUpload() {
@@ -1029,6 +1060,12 @@
     const v = ui.modal;
     $$('[data-step]', overlay).forEach((b) => b.addEventListener('click', () => step(+b.dataset.step)));
     $('[data-close-stage]', overlay).addEventListener('click', (e) => { if (e.target.hasAttribute('data-close-stage')) closeModal(); });
+    const del = $('[data-delete]', overlay);
+    if (del) del.addEventListener('click', () => {
+      v.focusComment = false;
+      ui.modal = { type: 'delete', snipeId: del.dataset.delete, back: v };
+      renderOverlay();
+    });
     $('#comments').addEventListener('click', (e) => {
       const b = e.target.closest('[data-clike]');
       if (b) S.toggleCommentLike(b.dataset.clike);
@@ -1155,5 +1192,28 @@
     S.logOut();
     go('#signup');
   });
+
+  // A new deploy also counts as a new visit, even in a tab that stayed open.
+  // Each deploy writes version.json (scripts/write-version.js); when it changes, sign out.
+  let runningDeploy = null;
+  async function checkDeploy() {
+    try {
+      const res = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });
+      if (!res.ok) return; // local preview: no version file, nothing to compare
+      const v = await res.json();
+      const id = `${v.id}|${v.builtAt}`;
+      if (runningDeploy === null) { runningDeploy = id; return; }
+      if (id === runningDeploy) return;
+      runningDeploy = id;
+      if (!S.currentUser()) return;
+      ui.modal = null;
+      S.logOut();
+      go('#signup');
+    } catch (e) { /* offline or blocked: try again next time */ }
+  }
+  checkDeploy();
+  setInterval(checkDeploy, 30000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) checkDeploy(); });
+  window.addEventListener('focus', checkDeploy);
   render();
 })();

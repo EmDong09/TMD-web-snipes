@@ -209,6 +209,20 @@
     commit('comment', snipeId);
   }
 
+  // Only snipes uploaded in this browser can be deleted; the designs' sample photos stay.
+  const canDelete = (s, userId) => !!s && s.by === userId && state.uploads.some((u) => u.id === s.id);
+
+  function deleteSnipe(id) {
+    const removed = state.uploads.find((u) => u.id === id);
+    if (!removed) return false;
+    state.uploads = state.uploads.filter((u) => u.id !== id);
+    (state.comments[id] || []).forEach((c) => delete state.commentLikes[c.id]);
+    delete state.comments[id];
+    delete state.likes[id];
+    commit();
+    return true;
+  }
+
   window.Store = {
     get state() { return state; },
     subscribe: (fn) => listeners.add(fn),
@@ -217,7 +231,7 @@
     allMembers, member, fullName, team, snipeCount, timesSniped, rankings, teamStandings,
     allSnipes, snipe, comments, semesterOf,
     findAccount, signUp, logIn, logOut, cancelSignUp, currentUser, updateMember,
-    addSnipe, toggleLike, toggleCommentLike, addComment,
+    addSnipe, toggleLike, toggleCommentLike, addComment, canDelete, deleteSnipe,
     isLiked: (id) => !!state.likes[id],
     isCommentLiked: (id) => !!state.commentLikes[id]
   };
