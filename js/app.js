@@ -256,7 +256,9 @@
   }
 
   function viewSetup() {
-    const me = S.currentUser();
+    // Start blank except the email and uniqname that come from sign-up,
+    // even when the uniqname matches someone already in the designs.
+    const me = Object.assign({}, S.currentUser(), { first: '', last: '', team: '', year: '' });
     return `
       <div class="auth">
         <div class="auth__bg" aria-hidden="true"></div>
