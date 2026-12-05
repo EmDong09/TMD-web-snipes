@@ -29,6 +29,15 @@
   let state = load();
   const listeners = new Set();
 
+  // Raising this number signs everyone out once on their next visit (e.g. before a demo).
+  // Accounts, profiles, uploads, likes and comments are kept, so people log back in normally.
+  const SESSION_EPOCH = 2;
+  if (state.sessionEpoch !== SESSION_EPOCH) {
+    state.session = null;
+    state.sessionEpoch = SESSION_EPOCH;
+    save();
+  }
+
   function save() {
     try {
       localStorage.setItem(KEY, JSON.stringify(state));
