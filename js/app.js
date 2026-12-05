@@ -541,15 +541,13 @@
   }
 
   function modalDelete() {
-    const s = S.snipe(ui.modal.snipeId);
-    const target = s && S.member(s.target);
     return `
       <div class="backdrop" data-close></div>
       <div class="modal modal--confirm" role="alertdialog" aria-modal="true" aria-labelledby="delete-title" aria-describedby="delete-desc">
         <button class="close-btn" type="button" data-close aria-label="Close"><img src="assets/icons/close.svg" width="20" height="20" alt=""></button>
         <img src="assets/img/logo.png" width="64" height="64" alt="">
         <h2 class="done-title" id="delete-title">Delete this snipe?</h2>
-        <p class="confirm-msg" id="delete-desc">Your snipe of ${esc(S.fullName(target))} will be removed from Today, the Gallery and profiles, along with its comments. Your snipe count goes down by 1.</p>
+        <p class="confirm-msg" id="delete-desc">This snipe will be removed from Today, the Gallery and profiles, along with its comments. Your snipe count goes down by 1.</p>
         <div class="confirm-actions">
           <button class="btn btn--secondary" type="button" data-close>Cancel</button>
           <button class="btn btn--primary btn--danger" type="button" data-confirm-delete>Delete</button>
