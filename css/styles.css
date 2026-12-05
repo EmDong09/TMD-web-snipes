@@ -218,11 +218,11 @@ ol, ul { padding: 0; list-style: none; }
 .setup-card .form-error { align-self: flex-start; margin-top: -16px; }
 .setup-card__go { width: 240px; }
 .back-btn {
-  position: absolute; left: 20px; top: 20px; display: inline-flex; align-items: center; gap: 4px;
-  height: 36px; padding: 0 14px 0 8px; background: var(--white); border: 1.5px solid var(--navy);
-  border-radius: var(--radius); font-weight: 600; font-size: 16px; color: var(--ink);
+  position: absolute; left: 24px; top: 24px; display: inline-flex; align-items: center; gap: 2px;
+  height: 36px; padding: 0 4px 0 0; background: none; border: 0;
+  font-weight: 600; font-size: 16px; color: var(--ink);
 }
-.back-btn:hover { background: #eef0f5; }
+.back-btn:hover { text-decoration: underline; text-underline-offset: 3px; }
 @media (min-width: 641px) { .setup-card { padding-top: 84px; } }
 @media (max-width: 640px) { .back-btn { position: static; align-self: flex-start; margin-bottom: -16px; } }
 
