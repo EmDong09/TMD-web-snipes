@@ -262,6 +262,9 @@
         <div class="auth__bg" aria-hidden="true"></div>
         <form class="card setup-card" id="setup-form" novalidate>
           <h1 class="sr-only">Set up your profile</h1>
+          <button class="back-btn" type="button" data-back>
+            <img src="assets/icons/chevron-left.svg" width="20" height="20" alt=""> Back
+          </button>
           ${profileFields(me, 'setup')}
           <p class="form-error" id="setup-error" role="alert" hidden></p>
           <button class="btn btn--primary setup-card__go" type="submit">Get started</button>
@@ -697,6 +700,7 @@
 
     if (name === 'setup') {
       const form = $('#setup-form');
+      $('[data-back]', form).addEventListener('click', () => { S.cancelSignUp(); go('#signup'); });
       form.addEventListener('submit', (e) => {
         e.preventDefault();
         const data = readProfile(form, $('#setup-error'));

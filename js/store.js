@@ -159,6 +159,15 @@
     commit();
   }
 
+  // Back from profile setup: undo the unfinished sign-up so the same email can sign up again.
+  function cancelSignUp() {
+    const id = state.session;
+    state.accounts = state.accounts.filter((a) => a.memberId !== id);
+    if (state.members[id] && state.members[id].incomplete) delete state.members[id];
+    state.session = null;
+    commit();
+  }
+
   function currentUser() {
     return state.session ? member(state.session) : null;
   }
@@ -207,7 +216,7 @@
     semesters: seed.semesters,
     allMembers, member, fullName, team, snipeCount, timesSniped, rankings, teamStandings,
     allSnipes, snipe, comments, semesterOf,
-    findAccount, signUp, logIn, logOut, currentUser, updateMember,
+    findAccount, signUp, logIn, logOut, cancelSignUp, currentUser, updateMember,
     addSnipe, toggleLike, toggleCommentLike, addComment,
     isLiked: (id) => !!state.likes[id],
     isCommentLiked: (id) => !!state.commentLikes[id]

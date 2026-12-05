@@ -217,6 +217,14 @@ ol, ul { padding: 0; list-style: none; }
 .setup-card { display: flex; flex-direction: column; align-items: center; gap: 40px; width: min(880px, 100%); padding: clamp(28px, 6vw, 56px); }
 .setup-card .form-error { align-self: flex-start; margin-top: -16px; }
 .setup-card__go { width: 240px; }
+.back-btn {
+  position: absolute; left: 20px; top: 20px; display: inline-flex; align-items: center; gap: 4px;
+  height: 36px; padding: 0 14px 0 8px; background: var(--white); border: 1.5px solid var(--navy);
+  border-radius: var(--radius); font-weight: 600; font-size: 16px; color: var(--ink);
+}
+.back-btn:hover { background: #eef0f5; }
+@media (min-width: 641px) { .setup-card { padding-top: 84px; } }
+@media (max-width: 640px) { .back-btn { position: static; align-self: flex-start; margin-bottom: -16px; } }
 
 /* ---------- leaderboard ---------- */
 .main:has(.teams) { gap: 40px; padding-bottom: 120px; }
