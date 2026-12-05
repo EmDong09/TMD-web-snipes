@@ -1146,5 +1146,14 @@
     render();
     window.scrollTo(0, 0);
   });
+
+  // Coming back with the browser's Back button can restore the page from memory
+  // without reloading it. Treat that as a new visit too: start signed out.
+  window.addEventListener('pageshow', (e) => {
+    if (!e.persisted || !S.currentUser()) return;
+    ui.modal = null;
+    S.logOut();
+    go('#signup');
+  });
   render();
 })();
